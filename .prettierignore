@@ -1,0 +1,7 @@
+.next
+node_modules
+public/workbox-*.js
+public/sw.js
+public/sw.js.map
+.vercel
+supabase/.branches
