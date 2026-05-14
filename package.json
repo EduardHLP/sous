@@ -14,7 +14,8 @@
     "seed": "tsx seed/run.ts",
     "seed:stores": "tsx seed/stores.ts",
     "seed:products": "tsx seed/products.ts",
-    "seed:recipes": "tsx seed/recipes.ts"
+    "seed:recipes": "tsx seed/recipes.ts",
+    "scrape:auchan": "tsx scripts/scrape-auchan.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.30.1",

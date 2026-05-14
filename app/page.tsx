@@ -10,6 +10,7 @@ import { IngredientList } from '@/components/IngredientList';
 import { AlphaSlider } from '@/components/AlphaSlider';
 import { RecommendationView } from '@/components/RecommendationView';
 import { SaveListButton } from '@/components/SaveListButton';
+import { PriceDisclaimer } from '@/components/PriceDisclaimer';
 import type { ParsedRecipe } from '@/lib/ai/schemas';
 import type { StoreWithDistance } from '@/lib/db/types';
 import type {
@@ -133,6 +134,8 @@ export default function HomePage() {
             cumpărături și îți spune din ce magazin să cumperi.
           </p>
         </section>
+
+        <PriceDisclaimer />
 
         <GeoPrompt
           onLocation={(l, source) => {
