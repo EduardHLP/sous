@@ -58,16 +58,28 @@ create table if not exists public.products (
   attributes    jsonb not null default '{}'::jsonb,
   search_terms  text[] not null default '{}',
   -- Tsvector built from name + brand + search_terms, used for FTS.
-  search_text   tsvector generated always as (
-    setweight(to_tsvector('simple', coalesce(name,'')), 'A') ||
-    setweight(to_tsvector('simple', coalesce(brand,'')), 'B') ||
-    setweight(to_tsvector('simple', array_to_string(coalesce(search_terms,'{}'::text[]), ' ')), 'C')
-  ) stored,
+  -- Maintained via trigger (array_to_string is not immutable, so we can't use a generated column).
+  search_text   tsvector,
   created_at    timestamptz not null default now()
 );
 create index if not exists products_search_text_idx on public.products using gin (search_text);
 create index if not exists products_name_trgm_idx on public.products using gin (name gin_trgm_ops);
 create index if not exists products_category_idx on public.products (category);
+
+create or replace function public.products_search_text_refresh() returns trigger
+language plpgsql as $$
+begin
+  new.search_text :=
+    setweight(to_tsvector('simple', coalesce(new.name,'')), 'A') ||
+    setweight(to_tsvector('simple', coalesce(new.brand,'')), 'B') ||
+    setweight(to_tsvector('simple', array_to_string(coalesce(new.search_terms,'{}'::text[]), ' ')), 'C');
+  return new;
+end $$;
+
+drop trigger if exists products_search_text_refresh on public.products;
+create trigger products_search_text_refresh
+  before insert or update of name, brand, search_terms on public.products
+  for each row execute function public.products_search_text_refresh();
 
 -- =============================================================
 -- prices
