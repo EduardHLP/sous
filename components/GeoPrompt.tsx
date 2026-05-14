@@ -28,24 +28,48 @@ export function GeoPrompt({ onLocation }: Props) {
   const [requested, setRequested] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showManual, setShowManual] = useState(false);
+  const [activeLabel, setActiveLabel] = useState<string | null>(null);
 
   // Try to restore previous choice on mount.
   useEffect(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return;
-      const parsed = JSON.parse(raw) as { lat: number; lng: number; source: 'gps' | 'manual' };
+      const parsed = JSON.parse(raw) as {
+        lat: number;
+        lng: number;
+        source: 'gps' | 'manual';
+        label?: string;
+      };
       onLocation({ lat: parsed.lat, lng: parsed.lng }, parsed.source);
       setRequested(true);
+      setActiveLabel(
+        parsed.label ?? (parsed.source === 'gps' ? 'GPS' : 'Locație salvată'),
+      );
     } catch {
       // ignore
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const persist = (l: LatLng, source: 'gps' | 'manual') => {
+  const reset = () => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...l, source }));
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    setRequested(false);
+    setError(null);
+    setShowManual(false);
+    setActiveLabel(null);
+  };
+
+  const persist = (l: LatLng, source: 'gps' | 'manual', label?: string) => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ ...l, source, label }),
+      );
     } catch {
       // private mode, ignore
     }
@@ -60,7 +84,8 @@ export function GeoPrompt({ onLocation }: Props) {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const l = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        persist(l, 'gps');
+        persist(l, 'gps', 'GPS');
+        setActiveLabel('GPS');
         onLocation(l, 'gps');
       },
       () => {
@@ -72,18 +97,37 @@ export function GeoPrompt({ onLocation }: Props) {
   };
 
   const pickNeighborhood = (n: { name: string; lat: number; lng: number }) => {
-    persist(n, 'manual');
+    persist(n, 'manual', n.name);
+    setActiveLabel(n.name);
     onLocation(n, 'manual');
     setRequested(true);
     setShowManual(false);
   };
 
   const useFallback = () => {
+    persist(BUCHAREST_CENTER, 'manual', 'Centru București');
+    setActiveLabel('Centru București');
     onLocation(BUCHAREST_CENTER, 'fallback');
     setRequested(true);
   };
 
-  if (requested && !showManual && !error) return null;
+  // Once a location is set and the manual picker is closed, render a compact
+  // pill that lets the user change it.
+  if (requested && !showManual && !error) {
+    return (
+      <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-2.5">
+        <p className="text-xs text-white/70">
+          Locație: <span className="text-white">{activeLabel ?? 'setată'}</span>
+        </p>
+        <button
+          onClick={reset}
+          className="rounded-full border border-white/15 px-3 py-1 text-[11px] font-medium text-white/80 hover:bg-white/10"
+        >
+          Schimbă
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
