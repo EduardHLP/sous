@@ -1,4 +1,6 @@
-import 'dotenv/config';
+import { config } from 'dotenv';
+config({ path: '.env.local' });
+config();
 import { seedStores } from './stores';
 import { seedProducts } from './products';
 import { seedRecipes } from './recipes';
